@@ -2,7 +2,7 @@
 
 Integrate airtime, data bundles, electricity, cable TV, exam PINs and RapidBills gift cards into your application in Nigeria.
 
-[Developer portal](https://www.rapidbills.ng/api-reseller/docs/) · [16 endpoints](ENDPOINTS.md) · [Postman](postman/) · [Transactions and retries](guides/transactions.md)
+[Developer portal](https://www.rapidbills.ng/api-reseller/docs/) · [16 endpoints](ENDPOINTS.md) · [Open in Postman](https://www.postman.com/rapidbills-ng/rapidbills-ng-api/) · [Postman setup](postman/) · [Transactions and retries](guides/transactions.md)
 
 > **Production API.** Purchases can debit your wallet. Start with a balance check or a quote. Keep your API key on your server.
 
