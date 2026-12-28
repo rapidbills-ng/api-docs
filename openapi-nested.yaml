@@ -1,0 +1,1921 @@
+openapi: 3.0.3
+info:
+  title: RapidBills Reseller API (nested-v1)
+  version: 1.0.0
+  description: 'Use the RapidBills reseller API to fetch product catalogs and pricing,
+    check wallet balance, and purchase airtime, data, electricity, cable, exam pins,
+    and gift cards. Send X-RapidBills-Response-Format: nested-v1 on every request.
+    Retries can change response format while keeping the same idempotency key and
+    body.'
+  contact:
+    name: RapidBills Support
+    email: info@rapidbills.ng
+    url: https://www.rapidbills.ng/contact/
+servers:
+- url: https://www.rapidbills.ng/api/reseller/v1
+  description: Production
+security:
+- BearerApiKey: []
+components:
+  securitySchemes:
+    BearerApiKey:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Send `Authorization: Bearer YOUR_API_KEY`.'
+    HeaderApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    MeterType:
+      description: Use prepaid or postpaid for both validation and purchase. Numeric
+        values 1 (prepaid) and 2 (postpaid) are also accepted.
+      example: prepaid
+      oneOf:
+      - type: string
+        enum:
+        - prepaid
+        - postpaid
+      - type: integer
+        enum:
+        - 1
+        - 2
+    WalletChoice:
+      type: string
+      enum:
+      - main
+      - balance
+      - cashback
+      default: main
+    ApiResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - 'true'
+          - 'false'
+          - pending
+        message:
+          type: string
+        data:
+          type: object
+          additionalProperties: true
+    TransactionStatus:
+      type: string
+      enum:
+      - pending
+      - successful
+      - failed
+      - failed_refunded
+      - requires_action
+  parameters:
+    ResponseFormat:
+      name: X-RapidBills-Response-Format
+      in: header
+      required: true
+      description: Required for the nested-v1 response schemas.
+      schema:
+        type: string
+        enum:
+        - nested-v1
+      example: nested-v1
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: A unique key for one logical purchase or key-rotation action.
+      schema:
+        type: string
+        maxLength: 128
+paths:
+  /profile/:
+    get:
+      summary: Get API reseller profile
+      responses:
+        '200':
+          description: Profile fetched successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /reset-key/:
+    post:
+      summary: Rotate API key
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      responses:
+        '200':
+          description: API key rotated successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /catalog/:
+    get:
+      summary: Get providers and product catalog
+      responses:
+        '200':
+          description: Catalog fetched successfully. Version metadata is returned
+            in headers without changing the legacy response body.
+          headers:
+            X-RapidBills-Schema-Version:
+              schema:
+                type: string
+            X-RapidBills-Catalog-Version:
+              schema:
+                type: string
+            X-RapidBills-Generated-At:
+              schema:
+                type: string
+                format: date-time
+            ETag:
+              schema:
+                type: string
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /pricing/:
+    get:
+      summary: Get tier pricing
+      responses:
+        '200':
+          description: Tier pricing fetched successfully. Version metadata is returned
+            in response headers.
+          headers:
+            X-RapidBills-Schema-Version:
+              schema:
+                type: string
+            X-RapidBills-Catalog-Version:
+              schema:
+                type: string
+            X-RapidBills-Generated-At:
+              schema:
+                type: string
+                format: date-time
+            ETag:
+              schema:
+                type: string
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /quote/:
+    post:
+      summary: Quote the current RapidBills wallet debit
+      description: Returns a non-binding five-minute quote without creating a transaction
+        or debiting the reseller wallet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - service
+              properties:
+                service:
+                  type: string
+                  enum:
+                  - data
+                  - airtime
+                  - electricity
+                  - cable
+                  - exam
+                  - giftcard
+                product_id:
+                  type: integer
+                bundle_id:
+                  type: integer
+                provider_id:
+                  type: integer
+                plan_id:
+                  type: integer
+                exam_id:
+                  type: integer
+                amount:
+                  type: number
+      responses:
+        '200':
+          description: Quote generated successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: Invalid quote request.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        '404':
+          description: Product not found.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /transactions/{tx_ref}/:
+    get:
+      summary: Get transaction fulfilment status
+      parameters:
+      - name: tx_ref
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/ResponseFormat'
+      responses:
+        '200':
+          description: Transaction fetched successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        '404':
+          description: Transaction not found for the authenticated reseller.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /user-balance/:
+    get:
+      summary: Get reseller wallet balance
+      responses:
+        '200':
+          description: Balance fetched successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /buy-airtime/:
+    post:
+      summary: Buy airtime
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider_id
+              - amount
+              - number
+              properties:
+                provider_id:
+                  type: integer
+                amount:
+                  type: integer
+                number:
+                  type: string
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '200':
+          description: Airtime purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        '202':
+          description: Pending provider confirmation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /buy-data/:
+    post:
+      summary: Buy data bundle
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - bundle_id
+              - number
+              properties:
+                bundle_id:
+                  type: integer
+                number:
+                  type: string
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '200':
+          description: Data purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        '202':
+          description: Pending provider confirmation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /buy-power/:
+    post:
+      summary: Pay electricity bill
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider_id
+              - amount
+              - meter_type
+              - meter_number
+              properties:
+                provider_id:
+                  type: integer
+                amount:
+                  type: integer
+                meter_type:
+                  $ref: '#/components/schemas/MeterType'
+                meter_number:
+                  type: string
+                phone_number:
+                  type: string
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '200':
+          description: Electricity purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+                      token:
+                        description: Electricity delivery result.
+        '202':
+          description: Pending provider confirmation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /validate-power/:
+    post:
+      summary: Validate an electricity meter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - provider_id
+              - meter_type
+              - meter_number
+              properties:
+                provider_id:
+                  type: integer
+                meter_type:
+                  $ref: '#/components/schemas/MeterType'
+                meter_number:
+                  type: string
+      responses:
+        '200':
+          description: Meter validated; returns customer name and address when supplied.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - valid
+                    - validation_required
+                    properties:
+                      valid:
+                        type: boolean
+                      validation_required:
+                        type: boolean
+                      name:
+                        type: string
+                      address:
+                        type: string
+        '400':
+          description: Invalid meter or request.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        '503':
+          description: Provider validation is temporarily unavailable.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /buy-cable/:
+    post:
+      summary: Buy cable or streaming plan
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - card_number
+              properties:
+                plan_id:
+                  type: integer
+                card_number:
+                  type: string
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '200':
+          description: Cable purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        '202':
+          description: Pending provider confirmation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /validate-cable/:
+    post:
+      summary: Validate a cable smartcard or account number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - plan_id
+              - card_number
+              properties:
+                plan_id:
+                  type: integer
+                  description: RapidBills cable plan ID from the catalog. Used to
+                    select the plan's API provider.
+                provider_id:
+                  type: integer
+                  description: Legacy fallback when a plan ID is not supplied.
+                card_number:
+                  type: string
+      responses:
+        '200':
+          description: Returns customer details when validation is required, or validation_required=false
+            for plans that may proceed without validation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - valid
+                    - validation_required
+                    properties:
+                      valid:
+                        type: boolean
+                      validation_required:
+                        type: boolean
+                      name:
+                        type: string
+                      address:
+                        type: string
+        '400':
+          description: Invalid account or request.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        '503':
+          description: Provider validation is temporarily unavailable.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+      parameters:
+      - $ref: '#/components/parameters/ResponseFormat'
+  /buy-exam/:
+    post:
+      summary: Buy exam result checker pin
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - exam_id
+              properties:
+                exam_id:
+                  type: integer
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '200':
+          description: Exam purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+                      pins:
+                        description: Exam delivery result.
+        '202':
+          description: Pending provider confirmation.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    required:
+                    - tx_ref
+                    properties:
+                      tx_ref:
+                        type: string
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /buy-gift-card/:
+    post:
+      summary: Buy RapidBills gift card
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - amount
+              properties:
+                amount:
+                  type: number
+                  minimum: 500
+                  maximum: 10000
+                wallet:
+                  $ref: '#/components/schemas/WalletChoice'
+      responses:
+        '201':
+          description: Gift card purchase successful.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true
+  /redeem-gift-card/:
+    post:
+      summary: Redeem RapidBills gift card
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/ResponseFormat'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              properties:
+                code:
+                  type: string
+      responses:
+        '200':
+          description: Gift card redeemed successfully.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+        default:
+          description: Request failed. Check message and optional code.
+          headers:
+            X-RapidBills-Response-Format:
+              schema:
+                type: string
+                enum:
+                - nested-v1
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - message
+                - data
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - 'true'
+                    - 'false'
+                    - pending
+                  message:
+                    type: string
+                  code:
+                    type: string
+                  idempotent_replay:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties: true
+                    nullable: true

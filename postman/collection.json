@@ -1,0 +1,524 @@
+{
+  "info": {
+    "name": "RapidBills.ng Reseller API v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Production API. Import the environment and start with wallet balance. See https://github.com/rapidbills-ng/api-docs/blob/main/postman/README.md before sending live actions."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{api_key}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Start here",
+      "item": [
+        {
+          "name": "Get API reseller profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/profile/",
+            "header": [],
+            "description": "Get API reseller profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Get providers and product catalog",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/catalog/",
+            "header": [],
+            "description": "Get providers and product catalog"
+          },
+          "response": []
+        },
+        {
+          "name": "Get tier pricing",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/pricing/",
+            "header": [],
+            "description": "Get tier pricing"
+          },
+          "response": []
+        },
+        {
+          "name": "Quote the current RapidBills wallet debit",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/quote/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Returns a non-binding five-minute quote without creating a transaction or debiting the reseller wallet.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service\": \"data\",\n  \"bundle_id\": {{quote_bundle_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get reseller wallet balance",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/user-balance/",
+            "header": [],
+            "description": "Get reseller wallet balance"
+          },
+          "response": [
+            {
+              "name": "Example balance",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/user-balance/",
+                "header": [],
+                "description": "Get reseller wallet balance"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"true\",\n  \"message\": \"Balance fetched successfully.\",\n  \"data\": {\n    \"main_balance\": \"1500.00\",\n    \"cashback_balance\": \"0.00\",\n    \"funding_accounts\": []\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Customer validation",
+      "item": [
+        {
+          "name": "Validate an electricity meter",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/validate-power/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Validate an electricity meter",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": {{validate_power_provider_id}},\n  \"meter_type\": \"{{validate_power_meter_type}}\",\n  \"meter_number\": \"{{validate_power_meter_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate a cable smartcard or account number",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/validate-cable/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Validate a cable smartcard or account number",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan_id\": {{validate_cable_plan_id}},\n  \"card_number\": \"{{validate_cable_card_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "Get transaction fulfilment status",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/transactions/{{tx_ref}}/",
+            "header": [],
+            "description": "Get transaction fulfilment status"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Purchases and redemption",
+      "item": [
+        {
+          "name": "Buy airtime",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-airtime/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Buy airtime LIVE ACTION. Set confirm_action to buy-airtime for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": {{buy_airtime_provider_id}},\n  \"amount\": {{buy_airtime_amount}},\n  \"number\": \"{{buy_airtime_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-airtime\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buy data bundle",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-data/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Buy data bundle LIVE ACTION. Set confirm_action to buy-data for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bundle_id\": {{buy_data_bundle_id}},\n  \"number\": \"{{buy_data_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-data\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay electricity bill",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-power/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Pay electricity bill LIVE ACTION. Set confirm_action to buy-power for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": {{buy_power_provider_id}},\n  \"amount\": {{buy_power_amount}},\n  \"meter_type\": \"{{buy_power_meter_type}}\",\n  \"meter_number\": \"{{buy_power_meter_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-power\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buy cable or streaming plan",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-cable/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Buy cable or streaming plan LIVE ACTION. Set confirm_action to buy-cable for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan_id\": {{buy_cable_plan_id}},\n  \"card_number\": \"{{buy_cable_card_number}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-cable\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buy exam result checker pin",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-exam/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Buy exam result checker pin LIVE ACTION. Set confirm_action to buy-exam for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exam_id\": {{buy_exam_exam_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-exam\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buy RapidBills gift card",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/buy-gift-card/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Buy RapidBills gift card LIVE ACTION. Set confirm_action to buy-gift-card for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": {{buy_gift_card_amount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"buy-gift-card\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Redeem RapidBills gift card",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/redeem-gift-card/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Redeem RapidBills gift card LIVE ACTION. Set confirm_action to redeem-gift-card for one send.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{redeem_gift_card_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"redeem-gift-card\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Account changes",
+      "item": [
+        {
+          "name": "Rotate API key",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/reset-key/",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "description": "Rotate API key LIVE ACTION. Set confirm_action to reset-key for one send."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"confirm_action\") !== \"reset-key\") {",
+                  "    console.warn(\"Skipped live action. See the Postman guide.\");",
+                  "    pm.execution.skipRequest();",
+                  "} else {",
+                  "    pm.environment.unset(\"confirm_action\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
